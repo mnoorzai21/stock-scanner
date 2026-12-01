@@ -60,7 +60,7 @@ function createScanner({
   now = () => new Date(),
   log = () => {},
 }) {
-  async function scan() {
+  async function scan({ symbols: onlySymbols } = {}) {
     const startedAt = now();
     const marketDate = toEasternDate(startedAt);
     let session = null;
@@ -107,7 +107,13 @@ function createScanner({
     }
 
     // Stage 1: price and % gain from snapshots.
-    const symbols = await alpaca.getTradableSymbols();
+    // A list (e.g. tickers from a news headline) scans only those symbols,
+    // skipping any that aren't tradable; no list scans the whole market.
+    const tradable = await alpaca.getTradableSymbols();
+    const symbols = onlySymbols
+      ? onlySymbols.filter((symbol) => tradable.includes(symbol))
+      : tradable;
+    
     const snapshots = await alpaca.getSnapshots(symbols);
 
     const priced = Object.entries(snapshots)

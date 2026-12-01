@@ -259,6 +259,34 @@ test("counts float warnings only among the stocks shown in the results", async (
   assert.deepEqual(bigWin.floatWarnings, ["Free float is only 4% of shares"]);
 });
 
+test("scans only the given symbols when a list is passed", async () => {
+  const { alpaca, floats } = fakeMarket();
+  const allSnapshots = await alpaca.getSnapshots();
+  const requested = [];
+
+  // Record which symbols the scanner asks for, and return only those.
+  alpaca.getSnapshots = async (symbols) => {
+    requested.push(...symbols);
+    return Object.fromEntries(symbols.map((s) => [s, allSnapshots[s]]));
+  };
+
+  const report = await createScanner({
+    alpaca,
+    floats,
+    criteria,
+    now: () => NOW,
+  }).scan({ symbols: ["WINNER", "PRICEY", "FAKE"] });
+
+  // FAKE is not a tradable symbol, so it is never requested.
+  assert.deepEqual(requested, ["WINNER", "PRICEY"]);
+  assert.equal(report.stats.symbolsScanned, 2);
+  // PRICEY fails the price filter; WINNER passes all five.
+  assert.deepEqual(
+    report.results.map((stock) => stock.symbol),
+    ["WINNER"],
+  );
+});
+
 test("warns when the float API key is missing", async () => {
   const { alpaca, floats } = fakeMarket();
   floats.isConfigured = () => false;
