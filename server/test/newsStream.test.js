@@ -1,0 +1,47 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { parseNewsMessages } = require("../src/newsStream");
+
+test("returns the news articles from a stream message", () => {
+  const raw = JSON.stringify([
+    {
+      T: "n",
+      id: 101,
+      headline: "ABCD wins FDA approval",
+      symbols: ["ABCD"],
+      created_at: "2026-12-01T13:00:00Z",
+      source: "benzinga",
+      url: "https://example.com/abcd",
+    },
+  ]);
+
+  assert.deepEqual(parseNewsMessages(raw), [
+    {
+      id: 101,
+      headline: "ABCD wins FDA approval",
+      symbols: ["ABCD"],
+      createdAt: "2026-12-01T13:00:00Z",
+      source: "benzinga",
+      url: "https://example.com/abcd",
+    },
+  ]);
+});
+
+test("ignores control messages like connected and subscription", () => {
+  const raw = JSON.stringify([
+    { T: "success", msg: "connected" },
+    { T: "subscription", news: ["*"] },
+  ]);
+
+  assert.deepEqual(parseNewsMessages(raw), []);
+});
+
+test("skips articles without symbols and survives bad JSON", () => {
+  const raw = JSON.stringify([
+    { T: "n", id: 102, headline: "Market wrap", symbols: [] },
+  ]);
+
+  assert.deepEqual(parseNewsMessages(raw), []);
+  assert.deepEqual(parseNewsMessages("not json"), []);
+});
