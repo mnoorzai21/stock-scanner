@@ -73,3 +73,44 @@ test("does nothing when the hot list is empty, and survives scan errors", async 
   assert.equal(scans, 1);
   assert.equal(service.getAlerts().length, 0);
 });
+
+test("warns early at +10%, then alerts again when the stock reaches +20%", async () => {
+  let change = 15;
+  const calls = [];
+  const scanner = {
+    scan: async (options) => {
+      calls.push(options);
+      return {
+        results: [
+          { symbol: "ABCD", change, price: 3, headline: "ABCD signs contract" },
+        ],
+      };
+    },
+  };
+  const service = createAlertService({
+    scanner,
+    earlyWarningPercent: 10,
+    alertPercent: 20,
+    now: () => new Date("2026-12-01T14:00:00Z"),
+    log: () => {},
+  });
+
+  // The hot list is checked with the lower early-warning gain.
+  const first = await service.onArticle({ symbols: ["ABCD"] });
+  assert.deepEqual(calls[0], { symbols: ["ABCD"], minChangePercent: 10 });
+  assert.equal(first[0].level, "early");
+
+  // Still +15%: no repeat.
+  assert.deepEqual(await service.check(), []);
+
+  // Reaches +25%: the full alert fires once.
+  change = 25;
+  const second = await service.check();
+  assert.equal(second[0].level, "full");
+  assert.deepEqual(await service.check(), []);
+
+  assert.deepEqual(
+    service.getAlerts().map((alert) => alert.level),
+    ["full", "early"],
+  );
+});

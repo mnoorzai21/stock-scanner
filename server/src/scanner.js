@@ -60,7 +60,10 @@ function createScanner({
   now = () => new Date(),
   log = () => {},
 }) {
-  async function scan({ symbols: onlySymbols } = {}) {
+  async function scan({ 
+    symbols: onlySymbols,
+    minChangePercent = criteria.minChangePercent,
+   } = {}) {
     const startedAt = now();
     const marketDate = toEasternDate(startedAt);
     let session = null;
@@ -126,7 +129,7 @@ function createScanner({
       (stock) =>
         stock.price >= criteria.minPrice &&
         stock.price <= criteria.maxPrice &&
-        stock.change >= criteria.minChangePercent,
+        stock.change >= minChangePercent,
     );
 
     stats.symbolsScanned = symbols.length;

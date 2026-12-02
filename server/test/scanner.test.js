@@ -287,6 +287,36 @@ test("scans only the given symbols when a list is passed", async () => {
   );
 });
 
+test("a targeted scan can use a lower % gain for early warnings", async () => {
+  const { alpaca, floats } = fakeMarket();
+  const allSnapshots = await alpaca.getSnapshots();
+
+  // WINNER is only up 15% here (4.60 vs. a 4.00 close).
+  allSnapshots.WINNER = {
+    ...allSnapshots.WINNER,
+    latestTrade: { ...allSnapshots.WINNER.latestTrade, p: 4.6 },
+  };
+  alpaca.getSnapshots = async (symbols) =>
+    Object.fromEntries(symbols.map((s) => [s, allSnapshots[s]]));
+
+  const scanner = createScanner({ alpaca, floats, criteria, now: () => NOW });
+
+  // The normal +20% rule rejects it...
+  const normal = await scanner.scan({ symbols: ["WINNER"] });
+  assert.deepEqual(normal.results, []);
+
+  // ...but an early-warning check at +10% keeps it.
+  const early = await scanner.scan({
+    symbols: ["WINNER"],
+    minChangePercent: 10,
+  });
+  assert.deepEqual(
+    early.results.map((stock) => stock.symbol),
+    ["WINNER"],
+  );
+  assert.equal(early.results[0].change, 15);
+});
+
 test("warns when the float API key is missing", async () => {
   const { alpaca, floats } = fakeMarket();
   floats.isConfigured = () => false;
