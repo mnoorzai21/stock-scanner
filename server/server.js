@@ -5,6 +5,8 @@ const { createAlpacaClient } = require("./src/alpaca");
 const { createFloatProvider } = require("./src/float");
 const { createScanner, createScanService } = require("./src/scanner");
 const { createApp } = require("./src/app");
+const { createNewsStream } = require("./src/newsStream");
+const { createAlertService } = require("./src/alerts");
 
 const config = loadConfig();
 
@@ -24,7 +26,14 @@ const service = createScanService({
   idleTimeoutMs: config.idleTimeoutMs,
 });
 
-const app = createApp({ service, alpaca, floats, config });
+// News-triggered alerts: each headline puts its tickers on a hot list that
+// is checked against all five criteria right away and every few seconds.
+const alerts = createAlertService({
+  scanner,
+  intervalMs: config.hotListIntervalMs,
+});
+
+const app = createApp({ service, alerts, alpaca, floats, config });
 
 if (!alpaca.isConfigured()) {
   console.warn("Warning: ALPACA_API_KEY and ALPACA_SECRET_KEY are not set.");
@@ -35,6 +44,16 @@ if (!floats.isConfigured()) {
 }
 
 service.start();
+
+
+if (config.newsStreamEnabled && alpaca.isConfigured()) {
+  createNewsStream({
+    keyId: config.alpaca.keyId,
+    secretKey: config.alpaca.secretKey,
+    onArticle: alerts.onArticle,
+  }).start();
+  alerts.start();
+}
 
 app.listen(config.port, () => {
   console.log(`Server running on http://localhost:${config.port}`);

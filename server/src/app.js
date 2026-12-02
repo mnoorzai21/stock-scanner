@@ -25,7 +25,7 @@ function sendError(res, error, fallback) {
   });
 }
 
-function createApp({ service, alpaca, floats, config }) {
+function createApp({ service, alerts, alpaca, floats, config }) {
   const app = express();
 
   app.use(cors());
@@ -50,7 +50,7 @@ function createApp({ service, alpaca, floats, config }) {
   app.get("/api/scanner", (req, res) => {
     service.touch();
     service.tick();
-    res.json(service.getState());
+    res.json({ ...service.getState(), alerts: alerts?.getAlerts() ?? [] });
   });
 
   // "Scan Now" button.
