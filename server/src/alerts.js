@@ -24,12 +24,16 @@ function createHotList({ ttlMs = 30 * 60_000, now = () => Date.now() } = {}) {
   return { add, symbols };
 }
 
-// Re-checks the hot list against all five criteria: right away when news
-// arrives, then every few seconds. Each stock alerts once per trading day.
+// Re-checks the hot list right away when news arrives, then every few
+// seconds. A stock up earlyWarningPercent that meets the other criteria
+// gets an "early" warning; at alertPercent it gets the "full" alert. Each
+// level fires once per stock per trading day.
 function createAlertService({
   scanner,
   hotList = createHotList(),
   intervalMs = 10_000,
+  earlyWarningPercent = 10,
+  alertPercent = 20,
   now = () => new Date(),
   log = console.log,
 }) {
@@ -52,20 +56,30 @@ function createAlertService({
       return [];
     }
 
-    inFlight = scanner.scan({ symbols });
+    inFlight = scanner.scan({
+      symbols,
+      minChangePercent: earlyWarningPercent,
+    });
 
     try {
       const report = await inFlight;
       const date = toEasternDate(now());
-      const fresh = report.results.filter(
-        (stock) => !alerted.has(`${date}:${stock.symbol}`),
-      );
+      const fresh = report.results
+        .map((stock) => ({
+          ...stock,
+          level: stock.change >= alertPercent ? "full" : "early",
+        }))
+        .filter(
+          (stock) => !alerted.has(`${date}:${stock.symbol}:${stock.level}`),
+        );
 
       for (const stock of fresh) {
-        alerted.add(`${date}:${stock.symbol}`);
+        alerted.add(`${date}:${stock.symbol}:${stock.level}`);
+        // After the full alert, an early warning would be old news.
+        alerted.add(`${date}:${stock.symbol}:early`);
         alerts.unshift({ ...stock, alertedAt: now().toISOString() });
         log(
-          `ALERT ${stock.symbol} +${stock.change}% $${stock.price}: ${stock.headline}`,
+          `${stock.level === "full" ? "ALERT" : "EARLY"} ${stock.symbol} +${stock.change}% $${stock.price}: ${stock.headline}`,
         );
       }
 

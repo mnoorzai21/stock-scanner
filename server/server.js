@@ -31,6 +31,8 @@ const service = createScanService({
 const alerts = createAlertService({
   scanner,
   intervalMs: config.hotListIntervalMs,
+  earlyWarningPercent: config.earlyWarningPercent,
+  alertPercent: config.criteria.minChangePercent,
 });
 
 const app = createApp({ service, alerts, alpaca, floats, config });

@@ -49,7 +49,8 @@ function beep(frequency, startTime, duration) {
   oscillator.stop(startTime + duration);
 }
 
-// level 20: one low beep. level 30: two high beeps.
+// level 10 (early warning): one soft, short beep. level 20: one low beep.
+// level 30: two high beeps.
 export function playAlertSound(level) {
   if (!audioContext || audioContext.state !== "running") {
     return;
@@ -60,8 +61,10 @@ export function playAlertSound(level) {
   if (level >= 30) {
     beep(1000, now, 0.2);
     beep(1000, now + 0.3, 0.2);
-  } else {
+  } else if (level >= 20) {
     beep(600, now, 0.2);
+  } else {
+    beep(400, now, 0.12);
   }
 }
 
@@ -71,7 +74,8 @@ export function showNotification(stock) {
   }
 
   try {
-    new Notification(`${stock.symbol} +${stock.change}% at $${stock.price.toFixed(2)}`, {
+    const prefix = stock.level === "early" ? "Early warning: " : "";
+    new Notification(`${prefix}${stock.symbol} +${stock.change}% at $${stock.price.toFixed(2)}`, {
       body: stock.headline || "Matched all scanner criteria",
       tag: stock.symbol,
     });

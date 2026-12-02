@@ -66,6 +66,9 @@ function loadConfig() {
     newsStreamEnabled: process.env.NEWS_STREAM_ENABLED !== "false",
     // How often stocks with fresh news are re-checked.
     hotListIntervalMs: readNumber("HOT_LIST_INTERVAL_MS", 10_000),
+    // Hot-list stocks up this much (with the other criteria met) get an
+    // early warning before they reach the full MIN_CHANGE_PERCENT alert.
+    earlyWarningPercent: readNumber("EARLY_WARNING_PERCENT", 10),
   };
 }
 
