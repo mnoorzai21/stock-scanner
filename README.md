@@ -18,6 +18,7 @@ A full-stack momentum scanner for U.S. stocks built with **React, Vite, Node.js 
 - **Float data quality check:** flags (doesn't hide) stocks whose float data looks unreliable, so a real low-float runner is never missed, and the funnel shows how many were flagged.
 - **News verification:** requires a news article from the last 24 hours that is actually about the stock. Market roundups that only tag it, and "why is it moving" articles, are ignored.
 - **Sound and desktop alerts** at +20% (one beep) and +30% (two beeps), once per stock per day.
+- **Phone alerts through Telegram:** every early warning and full alert is also sent to your own Telegram bot, so you get it even with the dashboard closed. Optional; a failed message is logged and never stops the scanner.
 - **Scan funnel** showing how many stocks passed each filter, so an empty result list is easy to understand.
 - **Responsive dark dashboard** with a card layout on phones and one-click chart links.
 
@@ -41,7 +42,7 @@ Float data is also **checked for quality**: a stock is flagged with ⚠ (not rem
 - **Backend:** Node.js, Express 5, REST API
 - **Database:** None; scan results and float data are cached in memory
 - **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float)
-- **Testing & CI:** Node's built-in test runner (56 tests), ESLint, GitHub Actions on every push and pull request
+- **Testing & CI:** Node's built-in test runner (60 tests), ESLint, GitHub Actions on every push and pull request
 - **Hosting:** GitHub Pages (frontend, deployed by GitHub Actions), Render (backend)
 
 ## How It Works
@@ -94,6 +95,9 @@ MASSIVE_API_KEY=your_massive_api_key
 
 `.env.example` also lists optional settings such as the filter thresholds, scan interval and market data feed. Never commit your `.env` file.
 
+
+**Optional Telegram alerts:** create a bot with [@BotFather](https://t.me/BotFather), send your bot a message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number under `chat` → `id`. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to `.env`, then run `npm run alert:test` to send a sample alert.
+
 ### Run Locally
 
 Start the backend:
@@ -137,7 +141,7 @@ The tests cover market-hours and daylight-saving logic, RVOL windows, premarket 
 
 **Frontend:** https://mnoorzai21.github.io/stock-scanner/ (deployed by GitHub Actions on every push to `main`)
 
-**Backend:** Render. Set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` and `MASSIVE_API_KEY` in the Render dashboard and use `npm start` as the start command from the `server` directory. Render's free plan sleeps when idle, so the first request after a break can take about a minute.
+**Backend:** Render. Set `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` and `MASSIVE_API_KEY` in the Render dashboard (plus `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` for phone alerts) and use `npm start` as the start command from the `server` directory. Render's free plan sleeps when idle, so the first request after a break can take about a minute.
 
 ## What I Learned
 - **Data from one provider is not always right.** Massive and TradingView reported different floats for the same stock, so I flagged doubtful float data with ⚠ instead of hiding the stock, so the trader takes a second look before trading. When live testing showed the flagged count included a stock that wasn't on screen, I wrote a regression test and counted only visible results.
