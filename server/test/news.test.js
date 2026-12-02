@@ -89,3 +89,18 @@ test("treats 'what's behind the move' articles as generic", () => {
 test("handles no articles", () => {
   assert.equal(summarizeNews([], { now }).hasNews, false);
 });
+
+test("treats movers lists and gainers-and-losers roundups as generic", () => {
+  for (const headline of [
+    "Premarket Movers on Dec. 2, 2026: Gainers and Losers",
+    "Small-Cap Top Movers: Today's US Session Gainers and Losers",
+    "Pre-Market Movers: ABCD, WXYZ",
+  ]) {
+    const result = summarizeNews(
+      [{ headline, created_at: hoursAgo(1), symbols: ["ABCD"] }],
+      { symbol: "ABCD", now },
+    );
+
+    assert.equal(result.isFresh, false, headline);
+  }
+});
