@@ -202,7 +202,7 @@ function App() {
     const day = new Date().toISOString().slice(0, 10);
 
     for (const stock of [...(newsAlerts ?? []), ...(results ?? [])]) {
-      const level = stock.change >= 30 ? 30 : 20;
+      const level = stock.level === "early" ? 10 : stock.change >= 30 ? 30 : 20;
       const key = `${day}:${stock.symbol}:${level}`;
 
       if (!alertedKeys.current.has(key)) {
