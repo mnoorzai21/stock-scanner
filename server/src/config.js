@@ -66,6 +66,9 @@ function loadConfig() {
     scanIntervalMs: readNumber("SCAN_INTERVAL_MS", 60_000),
     // Stop scanning after this long without a dashboard request.
     idleTimeoutMs: readNumber("SCAN_IDLE_TIMEOUT_MS", 10 * 60_000),
+    // Keep the full scan running with no dashboard open (closed markets end
+    // each scan early). Set SCAN_ALWAYS_ON=false to scan only while watched.
+    scanAlwaysOn: process.env.SCAN_ALWAYS_ON !== "false",
 
     // Alpaca's free plan allows one news-stream connection per account, so
     // set NEWS_STREAM_ENABLED=false on every copy of the server but one.

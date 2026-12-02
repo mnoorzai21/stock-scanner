@@ -281,12 +281,16 @@ function createScanner({
 
 // Runs scans in the background and keeps the latest result in memory, so
 // every browser tab reads the same cached result instead of starting its
-// own expensive scan.
+// own expensive scan. With alwaysOn, it keeps scanning even when no
+// dashboard is open (closed markets end each scan early), and onResults
+// receives every finished scan, e.g. to send phone alerts.
 function createScanService({
   scanner,
   intervalMs = 60_000,
   idleTimeoutMs = 10 * 60_000,
   manualCooldownMs = 15_000,
+  alwaysOn = false,
+  onResults = () => {},
   log = console.log,
 }) {
   let lastScan = null;
@@ -309,6 +313,7 @@ function createScanService({
       .then((result) => {
         lastScan = { ...result, durationMs: Date.now() - started };
         lastError = null;
+        onResults(lastScan);
 
         return lastScan;
       })
@@ -338,7 +343,7 @@ function createScanService({
     const isWatched = Date.now() - lastRequestAt <= idleTimeoutMs;
     const isDue = Date.now() - lastAttemptAt >= intervalMs;
 
-    if (isWatched && isDue && !inFlight) {
+    if ((alwaysOn || isWatched) && isDue && !inFlight) {
       startInBackground();
     }
   }
