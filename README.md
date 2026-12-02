@@ -16,7 +16,7 @@ A full-stack momentum scanner for U.S. stocks built with **React, Vite, Node.js 
 - **Correct premarket % change:** measured against the previous session's close, even before the day's first regular-hours bar exists.
 - **Float filter** using Massive (formerly Polygon.io), with batched lookups and a 24-hour cache to stay within free-plan rate limits.
 - **Float data quality check:** flags (doesn't hide) stocks whose float data looks unreliable, so a real low-float runner is never missed, and the funnel shows how many were flagged.
-- **News verification:** requires a news article from the last 24 hours that is actually about the stock. Market roundups that only tag it, and "why is it moving" articles, are ignored.
+- **News verification:** requires a news article from the last 24 hours that is actually about the stock. If Alpaca has none, Finnhub is checked as a backup, since Alpaca misses some small-cap press releases. Market roundups, movers lists and "why is it moving" articles are ignored.
 - **Sound and desktop alerts** at +20% (one beep) and +30% (two beeps), once per stock per day.
 - **Phone alerts through Telegram:** every early warning and full alert, from the news hot list or the full scan, is also sent to your own Telegram bot, once per stock per day. Optional; a failed message is logged and never stops the scanner.
 - **Scan funnel** showing how many stocks passed each filter, so an empty result list is easy to understand.
@@ -41,8 +41,8 @@ Float data is also **checked for quality**: a stock is flagged with ⚠ (not rem
 - **Frontend:** React 19, Vite, JavaScript, CSS
 - **Backend:** Node.js, Express 5, REST API
 - **Database:** None; scan results and float data are cached in memory
-- **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float)
-- **Testing & CI:** Node's built-in test runner (63 tests), ESLint, GitHub Actions on every push and pull request
+- **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float), Finnhub (backup news), Telegram (phone alerts)
+- **Testing & CI:** Node's built-in test runner (68 tests), ESLint, GitHub Actions on every push and pull request
 - **Hosting:** GitHub Pages (frontend, deployed by GitHub Actions), Render (backend)
 
 ## How It Works
@@ -55,7 +55,7 @@ React dashboard ──polls every 15s──▶ Express API ──▶ cached scan
       1. Alpaca assets + snapshots  →  price and % change for every stock
       2. Alpaca 5-minute bars       →  RVOL for the candidates (one batched request)
       3. Massive float              →  share float (batched, cached for a day)
-      4. Alpaca news                →  fresh, non-generic catalyst
+      4. Alpaca news (Finnhub backup) →  fresh, non-generic catalyst
 ```
 
 The server runs one scan at a time and caches the result, so any number of open browser tabs share it instead of each triggering its own scan. Scanning pauses automatically after 10 minutes with no dashboard open, which avoids wasting API quota.
@@ -97,6 +97,8 @@ MASSIVE_API_KEY=your_massive_api_key
 
 
 **Optional Telegram alerts:** create a bot with [@BotFather](https://t.me/BotFather), send your bot a message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy the number under `chat` → `id`. Add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to `.env`, then run `npm run alert:test` to send a sample alert.
+
+**Optional backup news:** get a free key at [finnhub.io](https://finnhub.io) and add `FINNHUB_API_KEY` to `.env`. When Alpaca has no fresh news for a stock that passes the other filters, the scanner checks Finnhub before rejecting it.
 
 ### Run Locally
 

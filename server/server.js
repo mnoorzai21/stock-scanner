@@ -8,15 +8,18 @@ const { createApp } = require("./src/app");
 const { createNewsStream } = require("./src/newsStream");
 const { createAlertService } = require("./src/alerts");
 const { createTelegramNotifier, formatAlert } = require("./src/telegram");
+const { createFinnhubNews } = require("./src/finnhub");
 
 const config = loadConfig();
 
 const alpaca = createAlpacaClient(config.alpaca);
 const floats = createFloatProvider(config.massive);
+const backupNews = createFinnhubNews(config.finnhub);
 
 const scanner = createScanner({
   alpaca,
   floats,
+  backupNews,
   criteria: config.criteria,
   log: config.debug ? console.log : () => {},
 });

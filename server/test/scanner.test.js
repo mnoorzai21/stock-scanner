@@ -427,3 +427,32 @@ test("scan service passes each finished scan to onResults", async () => {
   assert.equal(seen.length, 1);
   assert.equal(seen[0].results[0].symbol, "WINNER");
 });
+
+test("uses the backup news source when Alpaca has no fresh news", async () => {
+  const { alpaca, floats } = fakeMarket();
+  const asked = [];
+  const backupNews = {
+    isConfigured: () => true,
+    getNews: async (symbol) => {
+      asked.push(symbol);
+      return symbol === "OLDNEWS"
+        ? [{ headline: "OLDNEWS signs contract", created_at: "2026-10-15T13:00:00Z", source: "Benzinga via Finnhub", symbols: ["OLDNEWS"] }]
+        : [];
+    },
+  };
+
+  const report = await createScanner({
+    alpaca,
+    floats,
+    backupNews,
+    criteria,
+    now: () => NOW,
+  }).scan();
+
+  // Only stocks without fresh Alpaca news are looked up again.
+  assert.deepEqual(asked, ["OLDNEWS"]);
+
+  const oldNews = report.results.find((stock) => stock.symbol === "OLDNEWS");
+  assert.equal(oldNews.headline, "OLDNEWS signs contract");
+  assert.equal(oldNews.newsSource, "Benzinga via Finnhub");
+});
