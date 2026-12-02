@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
-const POLL_MS = 15_000;
+const POLL_MS = 5_000;
 const POLL_WHILE_SCANNING_MS = 3_000;
 
 // Polls the backend's cached scan results. The server does the scanning on

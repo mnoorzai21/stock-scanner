@@ -60,6 +60,12 @@ function loadConfig() {
     scanIntervalMs: readNumber("SCAN_INTERVAL_MS", 60_000),
     // Stop scanning after this long without a dashboard request.
     idleTimeoutMs: readNumber("SCAN_IDLE_TIMEOUT_MS", 10 * 60_000),
+
+    // Alpaca's free plan allows one news-stream connection per account, so
+    // set NEWS_STREAM_ENABLED=false on every copy of the server but one.
+    newsStreamEnabled: process.env.NEWS_STREAM_ENABLED !== "false",
+    // How often stocks with fresh news are re-checked.
+    hotListIntervalMs: readNumber("HOT_LIST_INTERVAL_MS", 10_000),
   };
 }
 

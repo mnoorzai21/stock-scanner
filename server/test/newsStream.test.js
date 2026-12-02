@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { parseNewsMessages } = require("../src/newsStream");
+const { parseNewsMessages, createNewsStream } = require("../src/newsStream");
 
 test("returns the news articles from a stream message", () => {
   const raw = JSON.stringify([
@@ -44,4 +44,57 @@ test("skips articles without symbols and survives bad JSON", () => {
 
   assert.deepEqual(parseNewsMessages(raw), []);
   assert.deepEqual(parseNewsMessages("not json"), []);
+});
+
+// A stand-in for WebSocket that records what we send and lets the test
+// play the server's messages.
+class FakeSocket {
+  static instances = [];
+
+  constructor(url) {
+    this.url = url;
+    this.sent = [];
+    this.listeners = {};
+    FakeSocket.instances.push(this);
+  }
+
+  addEventListener(type, listener) {
+    this.listeners[type] = listener;
+  }
+
+  send(text) {
+    this.sent.push(JSON.parse(text));
+  }
+
+  close() {}
+
+  receive(messages) {
+    this.listeners.message({ data: JSON.stringify(messages) });
+  }
+}
+
+test("news stream logs in, subscribes and passes articles on", () => {
+  const articles = [];
+  const stream = createNewsStream({
+    keyId: "key",
+    secretKey: "secret",
+    onArticle: (article) => articles.push(article),
+    log: () => {},
+    WebSocketImpl: FakeSocket,
+  });
+
+  stream.start();
+  const socket = FakeSocket.instances.at(-1);
+
+  socket.receive([{ T: "success", msg: "connected" }]);
+  assert.deepEqual(socket.sent[0], { action: "auth", key: "key", secret: "secret" });
+
+  socket.receive([{ T: "success", msg: "authenticated" }]);
+  assert.deepEqual(socket.sent[1], { action: "subscribe", news: ["*"] });
+
+  socket.receive([{ T: "n", id: 7, headline: "ABCD signs contract", symbols: ["ABCD"] }]);
+  assert.equal(articles.length, 1);
+  assert.equal(articles[0].headline, "ABCD signs contract");
+
+  stream.stop();
 });

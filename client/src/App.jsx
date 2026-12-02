@@ -185,20 +185,23 @@ function App() {
 
   const lastScan = state?.lastScan;
   const results = lastScan?.results;
+  // Stocks the server alerted on right after their news (between full scans).
+  const newsAlerts = state?.alerts;
   const scanning = Boolean(state?.scanning);
   const criteria = lastScan?.criteria || DEFAULT_CRITERIA;
   const sessionKey = lastScan?.session || "closed";
-  const nextOpen = sessionKey === "closed" ? formatNextOpen(lastScan?.nextOpen) : "";
+  const nextOpen =
+    sessionKey === "closed" ? formatNextOpen(lastScan?.nextOpen) : "";
 
   // Alert once per stock per level per day.
   useEffect(() => {
-    if (!alertsEnabled || !results) {
+    if (!alertsEnabled) {
       return;
     }
 
-    const day = lastScan.startedAt.slice(0, 10);
+    const day = new Date().toISOString().slice(0, 10);
 
-    for (const stock of results) {
+    for (const stock of [...(newsAlerts ?? []), ...(results ?? [])]) {
       const level = stock.change >= 30 ? 30 : 20;
       const key = `${day}:${stock.symbol}:${level}`;
 
@@ -209,7 +212,7 @@ function App() {
         showNotification(stock);
       }
     }
-  }, [alertsEnabled, results, lastScan]);
+  }, [alertsEnabled, results, newsAlerts]);
 
   const toggleAlerts = async () => {
     if (alertsEnabled) {
@@ -301,7 +304,9 @@ function App() {
             <ResultsTable stocks={results} />
           ) : (
             lastScan && (
-              <p className="empty">No stocks match all five criteria right now.</p>
+              <p className="empty">
+                No stocks match all five criteria right now.
+              </p>
             )
           )}
 
