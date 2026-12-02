@@ -56,14 +56,15 @@ function evaluateSnapshot(symbol, snapshot, marketDate) {
 function createScanner({
   alpaca,
   floats,
+  backupNews = null,
   criteria,
   now = () => new Date(),
   log = () => {},
 }) {
-  async function scan({ 
+  async function scan({
     symbols: onlySymbols,
     minChangePercent = criteria.minChangePercent,
-   } = {}) {
+  } = {}) {
     const startedAt = now();
     const marketDate = toEasternDate(startedAt);
     let session = null;
@@ -116,7 +117,7 @@ function createScanner({
     const symbols = onlySymbols
       ? onlySymbols.filter((symbol) => tradable.includes(symbol))
       : tradable;
-    
+
     const snapshots = await alpaca.getSnapshots(symbols);
 
     const priced = Object.entries(snapshots)
@@ -229,12 +230,30 @@ function createScanner({
       NEWS_CONCURRENCY,
       async (stock) => {
         try {
-          const articles = await alpaca.getNews(stock.symbol);
-          const news = summarizeNews(articles, {
+          const newsOptions = {
             symbol: stock.symbol,
             now: startedAt.getTime(),
             maxAgeHours: criteria.newsMaxAgeHours,
-          });
+          };
+          let news = summarizeNews(
+            await alpaca.getNews(stock.symbol),
+            newsOptions,
+          );
+
+          // Alpaca misses some small-cap press releases, so ask the backup
+          // source (Finnhub) before giving up on a stock.
+          if (!news.isFresh && backupNews?.isConfigured()) {
+            try {
+              const backup = summarizeNews(
+                await backupNews.getNews(stock.symbol),
+                newsOptions,
+              );
+
+              if (backup.isFresh) news = backup;
+            } catch (error) {
+              log(`Backup news failed for ${stock.symbol}: ${error.message}`);
+            }
+          }
 
           return {
             ...stock,

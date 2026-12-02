@@ -46,6 +46,11 @@ function loadConfig() {
       chatId: process.env.TELEGRAM_CHAT_ID,
     },
 
+    // Optional backup news source for small-cap press releases Alpaca misses.
+    finnhub: {
+      apiKey: process.env.FINNHUB_API_KEY,
+    },
+
     criteria: {
       minPrice: readNumber("MIN_PRICE", 1),
       maxPrice: readNumber("MAX_PRICE", 20),
