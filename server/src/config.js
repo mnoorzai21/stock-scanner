@@ -40,6 +40,12 @@ function loadConfig() {
       minIntervalMs: readNumber("MASSIVE_MIN_INTERVAL_MS", 12500),
     },
 
+    // Optional phone alerts through your own Telegram bot.
+    telegram: {
+      botToken: process.env.TELEGRAM_BOT_TOKEN,
+      chatId: process.env.TELEGRAM_CHAT_ID,
+    },
+
     criteria: {
       minPrice: readNumber("MIN_PRICE", 1),
       maxPrice: readNumber("MAX_PRICE", 20),

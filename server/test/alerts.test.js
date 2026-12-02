@@ -114,3 +114,31 @@ test("warns early at +10%, then alerts again when the stock reaches +20%", async
     ["full", "early"],
   );
 });
+
+test("passes each new alert to onAlert, once", async () => {
+  const sent = [];
+  const service = createAlertService({
+    scanner: {
+      scan: async () => ({
+        results: [
+          {
+            symbol: "ABCD",
+            change: 25,
+            price: 3,
+            headline: "ABCD signs contract",
+          },
+        ],
+      }),
+    },
+    onAlert: (alert) => sent.push(alert),
+    now: () => new Date("2026-12-01T14:00:00Z"),
+    log: () => {},
+  });
+
+  await service.onArticle({ symbols: ["ABCD"] });
+  await service.check();
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].symbol, "ABCD");
+  assert.equal(sent[0].level, "full");
+});

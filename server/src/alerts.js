@@ -34,6 +34,7 @@ function createAlertService({
   intervalMs = 10_000,
   earlyWarningPercent = 10,
   alertPercent = 20,
+  onAlert = () => {},
   now = () => new Date(),
   log = console.log,
 }) {
@@ -77,7 +78,9 @@ function createAlertService({
         alerted.add(`${date}:${stock.symbol}:${stock.level}`);
         // After the full alert, an early warning would be old news.
         alerted.add(`${date}:${stock.symbol}:early`);
-        alerts.unshift({ ...stock, alertedAt: now().toISOString() });
+        const alert = { ...stock, alertedAt: now().toISOString() };
+        alerts.unshift(alert);
+        onAlert(alert);
         log(
           `${stock.level === "full" ? "ALERT" : "EARLY"} ${stock.symbol} +${stock.change}% $${stock.price}: ${stock.headline}`,
         );

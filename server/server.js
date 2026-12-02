@@ -7,6 +7,7 @@ const { createScanner, createScanService } = require("./src/scanner");
 const { createApp } = require("./src/app");
 const { createNewsStream } = require("./src/newsStream");
 const { createAlertService } = require("./src/alerts");
+const { createTelegramNotifier, formatAlert } = require("./src/telegram");
 
 const config = loadConfig();
 
@@ -26,6 +27,8 @@ const service = createScanService({
   idleTimeoutMs: config.idleTimeoutMs,
 });
 
+const telegram = createTelegramNotifier(config.telegram);
+
 // News-triggered alerts: each headline puts its tickers on a hot list that
 // is checked against all five criteria right away and every few seconds.
 const alerts = createAlertService({
@@ -33,6 +36,16 @@ const alerts = createAlertService({
   intervalMs: config.hotListIntervalMs,
   earlyWarningPercent: config.earlyWarningPercent,
   alertPercent: config.criteria.minChangePercent,
+  // Phone alerts: a failed message is logged and never stops the scanner.
+  onAlert: (alert) => {
+    if (!telegram.isConfigured()) return;
+
+    telegram
+      .send(formatAlert(alert))
+      .catch((error) =>
+        console.warn(`Telegram alert failed: ${error.message}`),
+      );
+  },
 });
 
 const app = createApp({ service, alerts, alpaca, floats, config });
