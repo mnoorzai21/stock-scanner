@@ -10,7 +10,7 @@ A full-stack momentum scanner for U.S. stocks built with **React, Vite, Node.js 
 
 ## Features
 
-- **Five-filter momentum scan** of roughly 10,000 U.S. stocks, run in the background every minute while the dashboard is open.
+- **Five-filter momentum scan** of roughly 10,000 U.S. stocks, run in the background every minute during market sessions, even with the dashboard closed.
 - **News-triggered alerts with early warnings:** a live Alpaca news stream (WebSocket) puts each headline's tickers on a hot list that is re-checked every 10 seconds for 30 minutes. A stock up 10% that meets the other criteria gets an early warning (one soft beep); at +20% it gets the full alert. Reconnects automatically if the connection drops.
 - **Session-aware relative volume (RVOL):** compares volume so far in the current session with the same time window on each of the previous 20 trading days. If that window had no volume on any past day (common for quiet stocks on the IEX feed), it compares with the average full session instead (marked `x*`). A stock with no volume at all in the past 20 days passes when at least `MIN_NO_HISTORY_VOLUME` shares (default 20,000) traded so far this session, and shows as "New". The funnel reports how many stocks were skipped for having no history.
 - **Correct premarket % change:** measured against the previous session's close, even before the day's first regular-hours bar exists.
@@ -18,7 +18,7 @@ A full-stack momentum scanner for U.S. stocks built with **React, Vite, Node.js 
 - **Float data quality check:** flags (doesn't hide) stocks whose float data looks unreliable, so a real low-float runner is never missed, and the funnel shows how many were flagged.
 - **News verification:** requires a news article from the last 24 hours that is actually about the stock. Market roundups that only tag it, and "why is it moving" articles, are ignored.
 - **Sound and desktop alerts** at +20% (one beep) and +30% (two beeps), once per stock per day.
-- **Phone alerts through Telegram:** every early warning and full alert is also sent to your own Telegram bot, so you get it even with the dashboard closed. Optional; a failed message is logged and never stops the scanner.
+- **Phone alerts through Telegram:** every early warning and full alert, from the news hot list or the full scan, is also sent to your own Telegram bot, once per stock per day. Optional; a failed message is logged and never stops the scanner.
 - **Scan funnel** showing how many stocks passed each filter, so an empty result list is easy to understand.
 - **Responsive dark dashboard** with a card layout on phones and one-click chart links.
 
@@ -42,7 +42,7 @@ Float data is also **checked for quality**: a stock is flagged with ⚠ (not rem
 - **Backend:** Node.js, Express 5, REST API
 - **Database:** None; scan results and float data are cached in memory
 - **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float)
-- **Testing & CI:** Node's built-in test runner (60 tests), ESLint, GitHub Actions on every push and pull request
+- **Testing & CI:** Node's built-in test runner (63 tests), ESLint, GitHub Actions on every push and pull request
 - **Hosting:** GitHub Pages (frontend, deployed by GitHub Actions), Render (backend)
 
 ## How It Works

@@ -142,3 +142,26 @@ test("passes each new alert to onAlert, once", async () => {
   assert.equal(sent[0].symbol, "ABCD");
   assert.equal(sent[0].level, "full");
 });
+
+test("full-scan matches alert once, sharing memory with the hot list", async () => {
+  const sent = [];
+  const stock = {
+    symbol: "EZGO",
+    change: 133,
+    price: 2.89,
+    headline: "EZGO closes private placement",
+  };
+  const service = createAlertService({
+    scanner: { scan: async () => ({ results: [stock] }) },
+    onAlert: (alert) => sent.push(alert),
+    now: () => new Date("2026-12-02T14:13:00Z"),
+    log: () => {},
+  });
+
+  service.recordResults([stock]); // the full scan finds it
+  await service.onArticle({ symbols: ["EZGO"] }); // the hot list finds it too
+  service.recordResults([stock]); // and the next full scan again
+
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].level, "full");
+});

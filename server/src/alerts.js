@@ -44,6 +44,36 @@ function createAlertService({
   let checkAgain = false;
   let timer = null;
 
+  // Labels each stock early or full, skips the ones already alerted today,
+  // and records and sends the rest. Used by hot-list checks and full scans.
+  function recordResults(results) {
+    const date = toEasternDate(now());
+    const fresh = results
+      .map((stock) => ({
+        ...stock,
+        level: stock.change >= alertPercent ? "full" : "early",
+      }))
+      .filter(
+        (stock) => !alerted.has(`${date}:${stock.symbol}:${stock.level}`),
+      );
+
+    for (const stock of fresh) {
+      alerted.add(`${date}:${stock.symbol}:${stock.level}`);
+      // After the full alert, an early warning would be old news.
+      alerted.add(`${date}:${stock.symbol}:early`);
+      const alert = { ...stock, alertedAt: now().toISOString() };
+      alerts.unshift(alert);
+      onAlert(alert);
+      log(
+        `${stock.level === "full" ? "ALERT" : "EARLY"} ${stock.symbol} +${stock.change}% $${stock.price}: ${stock.headline}`,
+      );
+    }
+
+    alerts.splice(MAX_ALERTS);
+
+    return fresh;
+  }
+
   async function check() {
     // News that arrives mid-check gets its own check right after.
     if (inFlight) {
@@ -64,31 +94,7 @@ function createAlertService({
 
     try {
       const report = await inFlight;
-      const date = toEasternDate(now());
-      const fresh = report.results
-        .map((stock) => ({
-          ...stock,
-          level: stock.change >= alertPercent ? "full" : "early",
-        }))
-        .filter(
-          (stock) => !alerted.has(`${date}:${stock.symbol}:${stock.level}`),
-        );
-
-      for (const stock of fresh) {
-        alerted.add(`${date}:${stock.symbol}:${stock.level}`);
-        // After the full alert, an early warning would be old news.
-        alerted.add(`${date}:${stock.symbol}:early`);
-        const alert = { ...stock, alertedAt: now().toISOString() };
-        alerts.unshift(alert);
-        onAlert(alert);
-        log(
-          `${stock.level === "full" ? "ALERT" : "EARLY"} ${stock.symbol} +${stock.change}% $${stock.price}: ${stock.headline}`,
-        );
-      }
-
-      alerts.splice(MAX_ALERTS);
-
-      return fresh;
+      return recordResults(report.results);
     } catch (error) {
       log(`Hot list check failed: ${error.message}`);
       return [];
@@ -120,7 +126,7 @@ function createAlertService({
     clearInterval(timer);
   }
 
-  return { check, onArticle, getAlerts, start, stop };
+  return { check, onArticle, recordResults, getAlerts, start, stop };
 }
 
 module.exports = { createHotList, createAlertService };

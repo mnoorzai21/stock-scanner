@@ -21,12 +21,6 @@ const scanner = createScanner({
   log: config.debug ? console.log : () => {},
 });
 
-const service = createScanService({
-  scanner,
-  intervalMs: config.scanIntervalMs,
-  idleTimeoutMs: config.idleTimeoutMs,
-});
-
 const telegram = createTelegramNotifier(config.telegram);
 
 // News-triggered alerts: each headline puts its tickers on a hot list that
@@ -48,6 +42,15 @@ const alerts = createAlertService({
   },
 });
 
+// Full-market scan every minute. With SCAN_ALWAYS_ON it runs even with no
+// dashboard open, and its matches alert through the same once-per-day memory.
+const service = createScanService({
+  scanner,
+  intervalMs: config.scanIntervalMs,
+  idleTimeoutMs: config.idleTimeoutMs,
+  alwaysOn: config.scanAlwaysOn,
+  onResults: (report) => alerts.recordResults(report.results),
+});
 const app = createApp({ service, alerts, alpaca, floats, config });
 
 if (!alpaca.isConfigured()) {

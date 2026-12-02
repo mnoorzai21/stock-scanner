@@ -398,3 +398,32 @@ test("scan service records errors without crashing", async () => {
   await assert.rejects(service.runScan(), /Alpaca down/);
   assert.equal(service.getState().lastError.message, "Alpaca down");
 });
+
+test("scan service keeps scanning with no dashboard open when alwaysOn is set", async () => {
+  let scans = 0;
+  const scanner = { scan: async () => { scans++; return { results: [] }; } };
+
+  // Nobody is watching, so the normal service does not scan.
+  createScanService({ scanner, log: () => {} }).tick();
+  assert.equal(scans, 0);
+
+  const service = createScanService({ scanner, alwaysOn: true, log: () => {} });
+  service.tick();
+  assert.equal(service.getState().scanning, true); // tick() started a scan
+  await service.runScan(); // waits for that same scan to finish
+  assert.equal(scans, 1);
+});
+
+test("scan service passes each finished scan to onResults", async () => {
+  const seen = [];
+  const service = createScanService({
+    scanner: { scan: async () => ({ results: [{ symbol: "WINNER" }] }) },
+    onResults: (report) => seen.push(report),
+    log: () => {},
+  });
+
+  await service.runScan();
+
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].results[0].symbol, "WINNER");
+});
