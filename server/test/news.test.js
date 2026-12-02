@@ -95,6 +95,7 @@ test("treats movers lists and gainers-and-losers roundups as generic", () => {
     "Premarket Movers on Dec. 2, 2026: Gainers and Losers",
     "Small-Cap Top Movers: Today's US Session Gainers and Losers",
     "Pre-Market Movers: ABCD, WXYZ",
+    "After-Hours Stock Movers: Dec. 1, 2026 U.S. Session",
   ]) {
     const result = summarizeNews(
       [{ headline, created_at: hoursAgo(1), symbols: ["ABCD"] }],

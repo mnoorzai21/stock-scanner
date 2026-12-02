@@ -13,8 +13,7 @@ const GENERIC_HEADLINE_PATTERNS = [
   /\bwhy .* stock is (up|down|moving)\b/i,
   /\bmid-day (gainers|losers)\b/i,
   /\bwhat'?s behind the move\b/i,
-  /\bpre-?market movers\b/i,
-  /\btop movers\b/i,
+  /\bmovers\b/i,
   /\bgainers and losers\b/i,
 ];
 
