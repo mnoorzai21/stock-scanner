@@ -25,7 +25,7 @@ function sendError(res, error, fallback) {
   });
 }
 
-function createApp({ service, alerts, alpaca, floats, config }) {
+function createApp({ service, scanner, alerts, alpaca, floats, config }) {
   const app = express();
 
   app.use(cors());
@@ -71,6 +71,18 @@ function createApp({ service, alerts, alpaca, floats, config }) {
   });
 
   // --- Diagnostics for a single symbol ---------------------------------
+
+  // All five pillars for one stock, with the real numbers.
+  app.get("/api/explain/:symbol", async (req, res) => {
+    const symbol = parseSymbol(req, res);
+    if (!symbol) return;
+
+    try {
+      res.json(await scanner.explain(symbol));
+    } catch (error) {
+      sendError(res, error, "Failed to check this stock");
+    }
+  });
 
   app.get("/api/test-float/:symbol", async (req, res) => {
     const symbol = parseSymbol(req, res);
