@@ -57,6 +57,7 @@ function createScanner({
   alpaca,
   floats,
   backupNews = null,
+  onPrices = () => {},
   criteria,
   now = () => new Date(),
   log = () => {},
@@ -125,6 +126,9 @@ function createScanner({
         evaluateSnapshot(symbol, snapshot, marketDate),
       )
       .filter(Boolean);
+
+    // Every full scan shares all prices, e.g. to spot fast early moves.
+    if (!onlySymbols) onPrices(priced, startedAt.getTime());
 
     const movers = priced.filter(
       (stock) =>
