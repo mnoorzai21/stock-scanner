@@ -456,3 +456,23 @@ test("uses the backup news source when Alpaca has no fresh news", async () => {
   assert.equal(oldNews.headline, "OLDNEWS signs contract");
   assert.equal(oldNews.newsSource, "Benzinga via Finnhub");
 });
+
+test("explain checks one stock against every pillar", async () => {
+  const { alpaca, floats } = fakeMarket();
+  const scanner = createScanner({ alpaca, floats, criteria, now: () => NOW });
+
+  const winner = await scanner.explain("WINNER");
+  assert.equal(winner.passed, 5);
+  assert.equal(winner.pillars.price.value, 6);
+  assert.equal(winner.pillars.gain.value, 50);
+  assert.equal(winner.pillars.rvol.value, 10);
+  assert.equal(winner.pillars.float.value, 8);
+  assert.equal(winner.pillars.news.value, "WINNER announces contract");
+
+  // BIGFLOAT fails only the float pillar, and the other four still run.
+  const bigFloat = await scanner.explain("BIGFLOAT");
+  assert.equal(bigFloat.passed, 4);
+  assert.equal(bigFloat.pillars.float.pass, false);
+  assert.equal(bigFloat.pillars.float.value, 90);
+  assert.equal(bigFloat.pillars.news.pass, true);
+});

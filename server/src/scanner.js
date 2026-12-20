@@ -295,7 +295,121 @@ function createScanner({
     return report({ results });
   }
 
-  return { scan };
+  // Checks one stock against all five pillars and reports the real
+  // numbers, without stopping at the first failure. Answers "why isn't
+  // this stock showing?" and lets early-mover alerts count pillars.
+  async function explain(symbol) {
+    const startedAt = now();
+    const marketDate = toEasternDate(startedAt);
+    const calendar = await alpaca.getCalendar(
+      addDays(marketDate, -CALENDAR_LOOKBACK_DAYS),
+      addDays(marketDate, CALENDAR_LOOKAHEAD_DAYS),
+    );
+    const { session } = getMarketStatus(startedAt, calendar);
+    const pillars = {};
+
+    const snapshots = await alpaca.getSnapshots([symbol]);
+    const stock = snapshots[symbol]
+      ? evaluateSnapshot(symbol, snapshots[symbol], marketDate)
+      : null;
+
+    if (!stock) {
+      return {
+        symbol,
+        session: session?.session || null,
+        message: "No trade today on this feed.",
+        pillars,
+        passed: 0,
+      };
+    }
+
+    pillars.price = {
+      pass:
+        stock.price >= criteria.minPrice && stock.price <= criteria.maxPrice,
+      value: stock.price,
+    };
+    pillars.gain = {
+      pass: stock.change >= criteria.minChangePercent,
+      value: stock.change,
+    };
+
+    // RVOL
+    const rvolContext = session
+      ? getRvolContext(startedAt, calendar, session)
+      : { reason: "Markets are closed" };
+
+    if (!rvolContext.windows) {
+      pillars.rvol = { pass: false, reason: rvolContext.reason };
+    } else {
+      const bars = await alpaca.getBars([symbol], {
+        timeframe: "5Min",
+        start: rvolContext.rangeStart,
+        end: rvolContext.rangeEnd,
+      });
+      const rvol = computeRvol(bars[symbol], rvolContext, {
+        minNoHistoryVolume: criteria.minNoHistoryVolume,
+      });
+
+      pillars.rvol = rvol
+        ? {
+            pass: rvol.noHistory || rvol.rvol > criteria.minRvol,
+            value: rvol.rvol,
+            noHistory: rvol.noHistory,
+            sessionVolume: rvol.sessionVolume,
+          }
+        : {
+            pass: false,
+            reason: "No volume history and too little volume today",
+          };
+    }
+
+    // Float
+    try {
+      const data = floats.isConfigured()
+        ? (await floats.getFloats([symbol])).get(symbol)
+        : null;
+
+      pillars.float = data
+        ? { pass: data.float < criteria.maxFloat, value: data.floatMillions }
+        : { pass: false, reason: "No float data" };
+    } catch (error) {
+      pillars.float = { pass: false, reason: error.message };
+    }
+
+    // News (Alpaca first, then the backup source)
+    try {
+      const newsOptions = {
+        symbol,
+        now: startedAt.getTime(),
+        maxAgeHours: criteria.newsMaxAgeHours,
+      };
+      let news = summarizeNews(await alpaca.getNews(symbol), newsOptions);
+
+      if (!news.isFresh && backupNews?.isConfigured()) {
+        const backup = summarizeNews(
+          await backupNews.getNews(symbol),
+          newsOptions,
+        );
+
+        if (backup.isFresh) news = backup;
+      }
+
+      pillars.news = news.isFresh
+        ? { pass: true, value: news.headline, source: news.source }
+        : { pass: false, reason: "No fresh news about this stock" };
+    } catch (error) {
+      pillars.news = { pass: false, reason: error.message };
+    }
+
+    return {
+      symbol,
+      session: session?.session || null,
+      pillars,
+      passed: Object.values(pillars).filter((pillar) => pillar.pass).length,
+    };
+  }
+
+  return { scan, explain };
 }
 
 // Runs scans in the background and keeps the latest result in memory, so

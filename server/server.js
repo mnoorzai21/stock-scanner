@@ -54,7 +54,7 @@ const service = createScanService({
   alwaysOn: config.scanAlwaysOn,
   onResults: (report) => alerts.recordResults(report.results),
 });
-const app = createApp({ service, alerts, alpaca, floats, config });
+const app = createApp({ service, scanner, alerts, alpaca, floats, config });
 
 if (!alpaca.isConfigured()) {
   console.warn("Warning: ALPACA_API_KEY and ALPACA_SECRET_KEY are not set.");
