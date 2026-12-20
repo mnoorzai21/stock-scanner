@@ -52,3 +52,26 @@ test("sends the message to the configured chat", async () => {
 test("is not configured without a token and chat ID", () => {
   assert.equal(createTelegramNotifier({}).isConfigured(), false);
 });
+
+test("formats early mover alerts with each pillar", () => {
+  const message = formatAlert({
+    level: "mover",
+    symbol: "ABCD",
+    move: 6.2,
+    minutes: 4,
+    price: 3.45,
+    passed: 3,
+    pillars: {
+      price: { pass: true },
+      gain: { pass: false },
+      rvol: { pass: true },
+      float: { pass: true },
+      news: { pass: false },
+    },
+  });
+
+  assert.equal(
+    message,
+    "🔥 EARLY MOVER: ABCD +6.2% in 4 min\n$3.45 · 3/5 pillars\n✅ price ❌ gain ✅ rvol ✅ float ❌ news",
+  );
+});

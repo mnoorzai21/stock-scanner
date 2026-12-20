@@ -19,6 +19,7 @@ A full-stack momentum scanner for U.S. stocks built with **React, Vite, Node.js 
 - **News verification:** requires a news article from the last 24 hours that is actually about the stock. If Alpaca has none, Finnhub is checked as a backup, since Alpaca misses some small-cap press releases. Market roundups, movers lists and "why is it moving" articles are ignored.
 - **Sound and desktop alerts** at +20% (one beep) and +30% (two beeps), once per stock per day.
 - **Phone alerts through Telegram:** every early warning and full alert, from the news hot list or the full scan, is also sent to your own Telegram bot, once per stock per day. Optional; a failed message is logged and never stops the scanner.
+- **Early mover alerts:** a stock up 5% or more within 5 minutes (price $1–$20) is checked against the five pillars, and if at least 3 pass, a 🔥 alert lists which pillars pass and which are missing, so a run can be caught before it reaches +20%. At most one alert per stock every 30 minutes.
 - **Scan funnel** showing how many stocks passed each filter, so an empty result list is easy to understand.
 - **Responsive dark dashboard** with a card layout on phones and one-click chart links.
 
@@ -42,7 +43,7 @@ Float data is also **checked for quality**: a stock is flagged with ⚠ (not rem
 - **Backend:** Node.js, Express 5, REST API
 - **Database:** None; scan results and float data are cached in memory
 - **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float), Finnhub (backup news), Telegram (phone alerts)
-- **Testing & CI:** Node's built-in test runner (73 tests), ESLint, GitHub Actions on every push and pull request
+- **Testing & CI:** Node's built-in test runner (76 tests), ESLint, GitHub Actions on every push and pull request
 - **Hosting:** GitHub Pages (frontend, deployed by GitHub Actions), Render (backend)
 
 ## How It Works
