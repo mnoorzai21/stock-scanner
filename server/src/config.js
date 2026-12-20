@@ -83,6 +83,9 @@ function loadConfig() {
     // Hot-list stocks up this much (with the other criteria met) get an
     // early warning before they reach the full MIN_CHANGE_PERCENT alert.
     earlyWarningPercent: readNumber("EARLY_WARNING_PERCENT", 10),
+    // Early movers: up this much within this many minutes, between scans.
+    earlyMovePercent: readNumber("EARLY_MOVE_PERCENT", 5),
+    earlyMoveMinutes: readNumber("EARLY_MOVE_MINUTES", 5),
   };
 }
 

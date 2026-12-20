@@ -9,6 +9,7 @@ const { createNewsStream } = require("./src/newsStream");
 const { createAlertService } = require("./src/alerts");
 const { createTelegramNotifier, formatAlert } = require("./src/telegram");
 const { createFinnhubNews } = require("./src/finnhub");
+const { createPriceMemory } = require("./src/momentum");
 
 const config = loadConfig();
 
@@ -16,10 +17,16 @@ const alpaca = createAlpacaClient(config.alpaca);
 const floats = createFloatProvider(config.massive);
 const backupNews = createFinnhubNews(config.finnhub);
 
+// Recent prices from each full scan, to spot fast early moves.
+const priceMemory = createPriceMemory({
+  windowMs: config.earlyMoveMinutes * 60_000,
+});
+
 const scanner = createScanner({
   alpaca,
   floats,
   backupNews,
+  onPrices: (stocks, at) => priceMemory.record(stocks, at),
   criteria: config.criteria,
   log: config.debug ? console.log : () => {},
 });
@@ -54,7 +61,15 @@ const service = createScanService({
   alwaysOn: config.scanAlwaysOn,
   onResults: (report) => alerts.recordResults(report.results),
 });
-const app = createApp({ service, scanner, alerts, alpaca, floats, config });
+const app = createApp({
+  service,
+  scanner,
+  priceMemory,
+  alerts,
+  alpaca,
+  floats,
+  config,
+});
 
 if (!alpaca.isConfigured()) {
   console.warn("Warning: ALPACA_API_KEY and ALPACA_SECRET_KEY are not set.");

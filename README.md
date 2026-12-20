@@ -42,7 +42,7 @@ Float data is also **checked for quality**: a stock is flagged with ⚠ (not rem
 - **Backend:** Node.js, Express 5, REST API
 - **Database:** None; scan results and float data are cached in memory
 - **External APIs:** Alpaca (market data, news, trading calendar), Massive (share float), Finnhub (backup news), Telegram (phone alerts)
-- **Testing & CI:** Node's built-in test runner (69 tests), ESLint, GitHub Actions on every push and pull request
+- **Testing & CI:** Node's built-in test runner (73 tests), ESLint, GitHub Actions on every push and pull request
 - **Hosting:** GitHub Pages (frontend, deployed by GitHub Actions), Render (backend)
 
 ## How It Works
@@ -136,6 +136,7 @@ The tests cover market-hours and daylight-saving logic, RVOL windows, premarket 
 | GET    | `/api/health`               | Which API keys are configured, feed, session  |
 | GET    | `/api/test-scanner`         | Run a scan and return only the results        |
 | GET    | `/api/explain/:symbol`      | All five pillars for one stock, with values   |
+| GET    | `/api/movers`               | Stocks up 5% or more in the last 5 minutes    |
 | GET    | `/api/test-rvol/:symbol`    | RVOL for one symbol                           |
 | GET    | `/api/test-float/:symbol`   | Float for one symbol                          |
 | GET    | `/api/test-news/:symbol`    | Latest qualifying news for one symbol         |

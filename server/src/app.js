@@ -25,7 +25,15 @@ function sendError(res, error, fallback) {
   });
 }
 
-function createApp({ service, scanner, alerts, alpaca, floats, config }) {
+function createApp({
+  service,
+  scanner,
+  priceMemory,
+  alerts,
+  alpaca,
+  floats,
+  config,
+}) {
   const app = express();
 
   app.use(cors());
@@ -71,6 +79,17 @@ function createApp({ service, scanner, alerts, alpaca, floats, config }) {
   });
 
   // --- Diagnostics for a single symbol ---------------------------------
+
+  // Stocks up EARLY_MOVE_PERCENT within the last EARLY_MOVE_MINUTES.
+  app.get("/api/movers", (req, res) => {
+    res.json(
+      priceMemory.movers({
+        minPercent: config.earlyMovePercent,
+        minPrice: config.criteria.minPrice,
+        maxPrice: config.criteria.maxPrice,
+      }),
+    );
+  });
 
   // All five pillars for one stock, with the real numbers.
   app.get("/api/explain/:symbol", async (req, res) => {

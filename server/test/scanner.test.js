@@ -476,3 +476,22 @@ test("explain checks one stock against every pillar", async () => {
   assert.equal(bigFloat.pillars.float.value, 90);
   assert.equal(bigFloat.pillars.news.pass, true);
 });
+
+test("a full scan shares every stock's price with onPrices", async () => {
+  const { alpaca, floats } = fakeMarket();
+  const shared = [];
+
+  await createScanner({
+    alpaca,
+    floats,
+    criteria,
+    onPrices: (stocks, at) => shared.push({ stocks, at }),
+    now: () => NOW,
+  }).scan();
+
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].at, NOW.getTime());
+  // All 12 fake stocks traded today, including ones that fail filters.
+  assert.equal(shared[0].stocks.length, 12);
+  assert.ok(shared[0].stocks.some((stock) => stock.symbol === "SMALLGAIN"));
+});
