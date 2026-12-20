@@ -1,7 +1,23 @@
 const { fetchJson } = require("./http");
 
+const PILLAR_NAMES = ["price", "gain", "rvol", "float", "news"];
+
+// Early mover: the fast move, then which pillars pass.
+function formatMoverAlert(stock) {
+  const pillars = PILLAR_NAMES.filter((name) => stock.pillars[name])
+    .map((name) => `${stock.pillars[name].pass ? "✅" : "❌"} ${name}`)
+    .join(" ");
+
+  return [
+    `🔥 EARLY MOVER: ${stock.symbol} +${stock.move}% in ${stock.minutes} min`,
+    `$${stock.price.toFixed(2)} · ${stock.passed}/5 pillars`,
+    pillars,
+  ].join("\n");
+}
+
 // One short message per alert, readable on a phone lock screen.
 function formatAlert(stock) {
+  if (stock.level === "mover") return formatMoverAlert(stock);
   const title =
     stock.level === "early"
       ? `⚡ EARLY: ${stock.symbol} +${stock.change}%`

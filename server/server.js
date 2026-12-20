@@ -10,6 +10,7 @@ const { createAlertService } = require("./src/alerts");
 const { createTelegramNotifier, formatAlert } = require("./src/telegram");
 const { createFinnhubNews } = require("./src/finnhub");
 const { createPriceMemory } = require("./src/momentum");
+const { createEarlyMoverAlerts } = require("./src/earlyMovers");
 
 const config = loadConfig();
 
@@ -33,6 +34,15 @@ const scanner = createScanner({
 
 const telegram = createTelegramNotifier(config.telegram);
 
+// Phone alerts: a failed message is logged and never stops the scanner.
+function sendToPhone(alert) {
+  if (!telegram.isConfigured()) return;
+
+  telegram
+    .send(formatAlert(alert))
+    .catch((error) => console.warn(`Telegram alert failed: ${error.message}`));
+}
+
 // News-triggered alerts: each headline puts its tickers on a hot list that
 // is checked against all five criteria right away and every few seconds.
 const alerts = createAlertService({
@@ -40,16 +50,18 @@ const alerts = createAlertService({
   intervalMs: config.hotListIntervalMs,
   earlyWarningPercent: config.earlyWarningPercent,
   alertPercent: config.criteria.minChangePercent,
-  // Phone alerts: a failed message is logged and never stops the scanner.
-  onAlert: (alert) => {
-    if (!telegram.isConfigured()) return;
+  onAlert: sendToPhone,
+});
 
-    telegram
-      .send(formatAlert(alert))
-      .catch((error) =>
-        console.warn(`Telegram alert failed: ${error.message}`),
-      );
-  },
+// Early movers: fast moves (e.g. +5% in 5 minutes) that pass at least
+// EARLY_MOVE_MIN_PILLARS of the five pillars.
+const earlyMovers = createEarlyMoverAlerts({
+  scanner,
+  priceMemory,
+  criteria: config.criteria,
+  minPercent: config.earlyMovePercent,
+  minPillars: config.earlyMoveMinPillars,
+  onAlert: sendToPhone,
 });
 
 // Full-market scan every minute. With SCAN_ALWAYS_ON it runs even with no
@@ -59,7 +71,10 @@ const service = createScanService({
   intervalMs: config.scanIntervalMs,
   idleTimeoutMs: config.idleTimeoutMs,
   alwaysOn: config.scanAlwaysOn,
-  onResults: (report) => alerts.recordResults(report.results),
+  onResults: (report) => {
+    alerts.recordResults(report.results);
+    earlyMovers.check().catch(() => {});
+  },
 });
 const app = createApp({
   service,

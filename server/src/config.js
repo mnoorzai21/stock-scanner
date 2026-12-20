@@ -86,6 +86,7 @@ function loadConfig() {
     // Early movers: up this much within this many minutes, between scans.
     earlyMovePercent: readNumber("EARLY_MOVE_PERCENT", 5),
     earlyMoveMinutes: readNumber("EARLY_MOVE_MINUTES", 5),
+    earlyMoveMinPillars: readNumber("EARLY_MOVE_MIN_PILLARS", 3),
   };
 }
 
